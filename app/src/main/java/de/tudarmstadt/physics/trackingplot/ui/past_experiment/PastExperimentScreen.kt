@@ -58,6 +58,7 @@ import de.tudarmstadt.physics.trackingplot.R
 import de.tudarmstadt.physics.trackingplot.model.ExperimentSummary
 import de.tudarmstadt.physics.trackingplot.model.TrackingConfig
 import de.tudarmstadt.physics.trackingplot.ui.common.ChartModel
+import de.tudarmstadt.physics.trackingplot.ui.common.ChartType
 import de.tudarmstadt.physics.trackingplot.ui.common.TrackingChart
 import de.tudarmstadt.physics.trackingplot.ui.past_experiment.PastExperimentViewModel.DeleteState
 import de.tudarmstadt.physics.trackingplot.ui.past_experiment.PastExperimentViewModel.ExportState
@@ -349,6 +350,22 @@ private fun ExperimentPlot(
             model = chart,
             modifier = modifier.padding(horizontal = 8.dp),
             trackerCount = config.trackers.size
+        )
+        TrackingChart(
+            model = chart,
+            modifier = modifier.padding(horizontal = 8.dp),
+            trackerCount = config.trackers.size,
+            chartData = chart.velocityData,
+            unitLabel = chart.unitLabel?.let{ "$it/s"},
+            chartType = ChartType.VELOCITY
+        )
+        TrackingChart(
+            model = chart,
+            modifier = modifier.padding(horizontal = 8.dp),
+            trackerCount = config.trackers.size,
+            chartData = chart.velocityXData,
+            unitLabel = chart.unitLabel?.let{ "$it/s"},
+            chartType = ChartType.VELOCITY_X
         )
     }
 }

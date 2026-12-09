@@ -71,6 +71,7 @@ import de.tudarmstadt.physics.trackingplot.model.Roi
 import de.tudarmstadt.physics.trackingplot.model.Ruler
 import de.tudarmstadt.physics.trackingplot.model.TrackedObject
 import de.tudarmstadt.physics.trackingplot.ui.common.CameraFrameBox
+import de.tudarmstadt.physics.trackingplot.ui.common.ChartType
 import de.tudarmstadt.physics.trackingplot.ui.common.FrameMapper
 import de.tudarmstadt.physics.trackingplot.ui.common.TrackerColors
 import de.tudarmstadt.physics.trackingplot.ui.common.TrackingChart
@@ -239,6 +240,30 @@ private fun PortraitContent(
                     .padding(horizontal = 4.dp),
                 axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
                 trackerCount = state.config.trackers.size
+            )
+
+            TrackingChart(
+                model = state.chart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 4.dp),
+                axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
+                trackerCount = state.config.trackers.size,
+                chartData = state.chart.velocityData,
+                unitLabel = state.chart.unitLabel?.let{ "$it/s"},
+                chartType = ChartType.VELOCITY
+            )
+            TrackingChart(
+                model = state.chart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 4.dp),
+                trackerCount = state.config.trackers.size,
+                chartData = state.chart.velocityXData,
+                unitLabel = state.chart.unitLabel?.let{ "$it/s"},
+                chartType = ChartType.VELOCITY_X
             )
             WriterErrorText(viewModel)
             StatusRow(viewModel = viewModel, isRecording = isRecording)

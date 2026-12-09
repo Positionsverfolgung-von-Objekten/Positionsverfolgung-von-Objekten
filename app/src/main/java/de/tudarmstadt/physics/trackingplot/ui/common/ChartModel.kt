@@ -28,6 +28,10 @@ class ChartModel(private val rulerScale: RulerScale?) {
 
     val data = LineData()
 
+    //новое
+    val velocityData = LineData()
+    val velocityXData = LineData()
+
     /** Incremented on every committed change; the chart view re-reads the data when it changes. */
     var version by mutableIntStateOf(0)
         private set
@@ -40,6 +44,13 @@ class ChartModel(private val rulerScale: RulerScale?) {
     val hiddenSeries: Set<String> get() = _hiddenSeries
 
     private val seriesByTracker = HashMap<Int, Pair<LineDataSet, LineDataSet>>()
+
+    //новое
+    private val velocityByTracker = HashMap<Int, Pair<LineDataSet, LineDataSet>>()
+
+    private val velocityXByTracker = HashMap<Int, Pair<LineDataSet, LineDataSet>>()
+
+
     private var dirty = false
     private var pendingLatestTimeMs = 0f
 
@@ -52,6 +63,32 @@ class ChartModel(private val rulerScale: RulerScale?) {
         val x = rulerScale?.x(normalizedX) ?: normalizedX
         val y = rulerScale?.y(normalizedY) ?: normalizedY
         val time = timeMs.toFloat()
+
+        //новое
+        if (seriesX.entryCount > 0){
+            val previousX = seriesX.getEntryForIndex(seriesX.entryCount - 1)
+            val previousY = seriesY.getEntryForIndex(seriesY.entryCount - 1)
+            val dt = (time - previousX.x)/1000.0
+
+            if(dt > 0){
+                val vx = (x - previousX.y)/dt
+                val vy = (y - previousY.y)/dt
+                val (seriesVX, seriesVY)  = velocitySeries(trackerId)
+                val (seriesVXX, seriesVYX)  = velocityXSeries(trackerId)
+
+                if (vx.toFloat().isFinite()){
+                    seriesVX.addEntry(Entry(time, vx.toFloat()))
+                    seriesVXX.addEntryOrdered(Entry(x.toFloat(), vx.toFloat()))
+                }
+
+                if (vy.toFloat().isFinite()){
+                    seriesVY.addEntry(Entry(time, vy.toFloat()))
+                    seriesVYX.addEntryOrdered(Entry(x.toFloat(), vy.toFloat()))
+                }
+            }
+        }
+
+
         seriesX.addEntry(Entry(time, x.toFloat()))
         seriesY.addEntry(Entry(time, y.toFloat()))
         pendingLatestTimeMs = max(pendingLatestTimeMs, time)
@@ -68,6 +105,10 @@ class ChartModel(private val rulerScale: RulerScale?) {
     fun commit() {
         dirty = false
         data.notifyDataChanged()
+        //новое
+        velocityData.notifyDataChanged()
+        velocityXData.notifyDataChanged()
+
         latestTimeMs = pendingLatestTimeMs
         version++
     }
@@ -78,6 +119,11 @@ class ChartModel(private val rulerScale: RulerScale?) {
         val visible = label in _hiddenSeries
         if (visible) _hiddenSeries.remove(label) else _hiddenSeries.add(label)
         (data.getDataSetByLabel(label, false) as? LineDataSet)?.isVisible = visible
+
+        //новое
+        (velocityData.getDataSetByLabel(label, false) as? LineDataSet)?.isVisible = visible
+        (velocityXData.getDataSetByLabel(label, false) as? LineDataSet)?.isVisible = visible
+
         commit()
     }
 
@@ -89,6 +135,27 @@ class ChartModel(private val rulerScale: RulerScale?) {
             data.addDataSet(seriesX)
             data.addDataSet(seriesY)
             seriesX to seriesY
+        }
+
+    //новое
+    private fun velocitySeries(trackerId: Int): Pair<LineDataSet, LineDataSet> =
+        velocityByTracker.getOrPut(trackerId) {
+            val color = TrackerColors.color(trackerId).toArgb()
+            val seriesVX = newSeries(vxLabel(trackerId), color, dashed = false)
+            val seriesVY = newSeries(vyLabel(trackerId), color, dashed = true)
+            velocityData.addDataSet(seriesVX)
+            velocityData.addDataSet(seriesVY)
+            seriesVX to seriesVY
+        }
+
+    private fun velocityXSeries(trackerId: Int): Pair<LineDataSet, LineDataSet> =
+        velocityXByTracker.getOrPut(trackerId) {
+            val color = TrackerColors.color(trackerId).toArgb()
+            val seriesVXX = newSeries(vxXLabel(trackerId), color, dashed = false)
+            val seriesVYX = newSeries(vyXLabel(trackerId), color, dashed = true)
+            velocityXData.addDataSet(seriesVXX)
+            velocityXData.addDataSet(seriesVYX)
+            seriesVXX to seriesVYX
         }
 
     private fun newSeries(label: String, color: Int, dashed: Boolean): LineDataSet =
@@ -109,5 +176,10 @@ class ChartModel(private val rulerScale: RulerScale?) {
     companion object {
         fun xLabel(trackerId: Int): String = "${TrackerColors.name(trackerId)} x"
         fun yLabel(trackerId: Int): String = "${TrackerColors.name(trackerId)} y"
+        fun vxLabel(trackerId: Int): String = "${TrackerColors.name(trackerId)} vx"
+        fun vyLabel(trackerId: Int): String = "${TrackerColors.name(trackerId)} vy"
+
+        fun vxXLabel(trackerId: Int): String = "${TrackerColors.name(trackerId)} vx(x)"
+        fun vyXLabel(trackerId: Int): String = "${TrackerColors.name(trackerId)} vy(x)"
     }
 }

@@ -22,6 +22,8 @@ import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.formatter.ValueFormatter
 import java.util.Locale
 
+//новое
+import com.github.mikephil.charting.data.LineData
 /**
  * Line chart of a [ChartModel] with a row of chips to show/hide individual series.
  *
@@ -32,17 +34,24 @@ fun TrackingChart(
     model: ChartModel,
     modifier: Modifier = Modifier,
     axisWindow: ClosedFloatingPointRange<Float>? = null,
-    trackerCount: Int = model.trackerIds.size
+    trackerCount: Int = model.trackerIds.size,
+    //новое
+    chartData: LineData = model.data,
+    unitLabel : String? = model.unitLabel,
+    chartType: ChartType = ChartType.POSITION
 ) {
     Column(modifier = modifier) {
         LineChartView(
             model = model,
             axisWindow = axisWindow,
+            chartData = chartData,
+            unitLabel = unitLabel,
+            chartType = chartType,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
         )
-        SeriesChips(model = model, trackerCount = trackerCount)
+        SeriesChips(model = model, trackerCount = trackerCount, chartType = chartType)
     }
 }
 
@@ -50,12 +59,15 @@ fun TrackingChart(
 private fun LineChartView(
     model: ChartModel,
     axisWindow: ClosedFloatingPointRange<Float>?,
+    chartData: LineData,
+    unitLabel : String?,
+    chartType: ChartType,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val textColor = colorScheme.onSurface.toArgb()
     val gridColor = colorScheme.outlineVariant.toArgb()
-    val unitLabel = model.unitLabel
+   // val unitLabel = model.unitLabel
 
     AndroidView(
         modifier = modifier,
@@ -69,7 +81,17 @@ private fun LineChartView(
                 setScaleEnabled(true)
                 setPinchZoom(false)
                 xAxis.position = XAxis.XAxisPosition.BOTTOM
-                xAxis.valueFormatter = TimeAxisFormatter()
+
+                //новое + сhartType
+                if(chartType.isTimeBased) {
+                    xAxis.valueFormatter = TimeAxisFormatter()
+                } else {
+                    xAxis.valueFormatter = ValueAxisFormatter(model.unitLabel)
+                    setDrawMarkers(false)
+                    setMaxVisibleValueCount(0)
+                }
+
+
                 axisLeft.valueFormatter = ValueAxisFormatter(unitLabel)
                 legend.isWordWrapEnabled = true
             }
@@ -77,8 +99,8 @@ private fun LineChartView(
         update = { chart ->
             // Reading the version here re-runs this block whenever the model commits.
             val version = model.version
-            if (chart.data !== model.data) {
-                chart.data = model.data
+            if (chart.data !== chartData) {
+                chart.data = chartData
             }
             chart.xAxis.textColor = textColor
             chart.xAxis.gridColor = gridColor
@@ -103,7 +125,7 @@ private fun LineChartView(
 }
 
 @Composable
-private fun SeriesChips(model: ChartModel, trackerCount: Int) {
+private fun SeriesChips(model: ChartModel, trackerCount: Int, chartType: ChartType) {
     val ids = if (trackerCount > 0) (0 until trackerCount).toList() else model.trackerIds
     Row(
         modifier = Modifier
@@ -113,8 +135,16 @@ private fun SeriesChips(model: ChartModel, trackerCount: Int) {
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         for (trackerId in ids) {
-            SeriesChip(model, ChartModel.xLabel(trackerId), trackerId)
-            SeriesChip(model, ChartModel.yLabel(trackerId), trackerId)
+            if(chartType == ChartType.POSITION) {
+                SeriesChip(model, ChartModel.xLabel(trackerId), trackerId)
+                SeriesChip(model, ChartModel.yLabel(trackerId), trackerId)
+            } else if(chartType == ChartType.VELOCITY) {
+                SeriesChip(model, ChartModel.vxLabel(trackerId), trackerId)
+                SeriesChip(model, ChartModel.vyLabel(trackerId), trackerId)
+            } else if(chartType == ChartType.VELOCITY_X){
+                SeriesChip(model, ChartModel.vxXLabel(trackerId), trackerId)
+                SeriesChip(model, ChartModel.vyXLabel(trackerId), trackerId)
+            }
         }
     }
 }
