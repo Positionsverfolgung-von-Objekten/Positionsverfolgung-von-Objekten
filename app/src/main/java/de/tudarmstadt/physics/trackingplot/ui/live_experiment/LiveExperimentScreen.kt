@@ -77,6 +77,14 @@ import de.tudarmstadt.physics.trackingplot.ui.common.TrackerColors
 import de.tudarmstadt.physics.trackingplot.ui.common.TrackingChart
 import kotlin.math.roundToInt
 
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.geometry.Offset
+
+
 /** Which panel the landscape layout shows next to the chart. */
 private enum class PanelMode { PLOT_ONLY, CAMERA, OPTIONS }
 
@@ -221,6 +229,7 @@ private fun PortraitContent(
             .safeDrawingPadding()
     ) {
         val cameraMaxHeight = maxHeight * PORTRAIT_CAMERA_MAX_HEIGHT_FRACTION
+
         Column(modifier = Modifier.fillMaxSize()) {
             CameraPanel(
                 viewModel = viewModel,
@@ -232,39 +241,79 @@ private fun PortraitContent(
                     .heightIn(max = cameraMaxHeight),
                 maxBoxWidth = PortraitCameraMaxWidth
             )
-            TrackingChart(
-                model = state.chart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 4.dp),
-                axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
-                trackerCount = state.config.trackers.size
-            )
 
-            TrackingChart(
-                model = state.chart,
+            val chartScrollState = rememberScrollState()
+
+
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 4.dp),
-                axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
-                trackerCount = state.config.trackers.size,
-                chartData = state.chart.velocityData,
-                unitLabel = state.chart.unitLabel?.let{ "$it/s"},
-                chartType = ChartType.VELOCITY
-            )
-            TrackingChart(
-                model = state.chart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(horizontal = 4.dp),
-                trackerCount = state.config.trackers.size,
-                chartData = state.chart.velocityXData,
-                unitLabel = state.chart.unitLabel?.let{ "$it/s"},
-                chartType = ChartType.VELOCITY_X
-            )
+            ) {
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        //.weight(1f)
+                        .verticalScroll(chartScrollState),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+
+                    TrackingChart(
+                        model = state.chart,
+                        modifier = Modifier
+                            .fillMaxWidth()
+
+                            //.weight(1f)
+                            .height(220.dp)
+
+                            .padding(horizontal = 4.dp),
+                        axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
+                        trackerCount = state.config.trackers.size
+                    )
+
+                    TrackingChart(
+                        model = state.chart,
+                        modifier = Modifier
+                            .fillMaxWidth()
+
+                            //.weight(1f)
+                            .height(220.dp)
+
+                            .padding(horizontal = 4.dp),
+                        axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
+                        trackerCount = state.config.trackers.size,
+                        chartData = state.chart.velocityData,
+                        unitLabel = state.chart.unitLabel?.let{ "$it/s"},
+                        chartType = ChartType.VELOCITY
+                    )
+                    TrackingChart(
+                        model = state.chart,
+                        modifier = Modifier
+                            .fillMaxWidth()
+
+                            //.weight(1f)
+                            .height(220.dp)
+
+                            .padding(horizontal = 4.dp),
+                        trackerCount = state.config.trackers.size,
+                        chartData = state.chart.velocityXData,
+                        unitLabel = state.chart.unitLabel?.let{ "$it/s"},
+                        chartType = ChartType.VELOCITY_X
+                    )
+
+                }
+
+                ScrollIndicator(
+                    scrollState = chartScrollState,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .padding(vertical = 12.dp)
+                )
+
+            }
+
             WriterErrorText(viewModel)
             StatusRow(viewModel = viewModel, isRecording = isRecording)
             Row(
@@ -276,6 +325,7 @@ private fun PortraitContent(
                 StartStopButton(isRecording, viewModel::toggleRecording, Modifier.weight(1f))
                 FinishButton(onFinish, Modifier.weight(1f))
             }
+
         }
     }
 }
@@ -631,3 +681,41 @@ private fun formatDuration(ms: Long): String = when {
 }
 
 private fun Long.toPluralCount(): Int = coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+
+
+@Composable
+private fun ScrollIndicator(
+    scrollState: ScrollState,
+    modifier: Modifier = Modifier
+) {
+    if (scrollState.maxValue > 0) {
+        Canvas(modifier = modifier.width(4.dp)) {
+            val trackHeight = size.height
+            val thumbHeight = (trackHeight * 0.25f)
+                .coerceAtLeast(24.dp.toPx())
+                .coerceAtMost(trackHeight)
+
+            val maxScroll = scrollState.maxValue.toFloat()
+            val progress = scrollState.value / maxScroll
+
+            val thumbY = (trackHeight - thumbHeight) * progress
+
+            drawLine(
+                color = Color.Gray.copy(alpha = 0.18f),
+                start = Offset(size.width / 2, 0f),
+                end = Offset(size.width / 2, trackHeight),
+                strokeWidth = size.width,
+                cap = StrokeCap.Round
+            )
+
+            drawLine(
+                color = Color.Gray.copy(alpha = 0.65f),
+                start = Offset(size.width / 2, thumbY),
+                end = Offset(size.width / 2, thumbY + thumbHeight),
+                strokeWidth = size.width,
+                cap = StrokeCap.Round
+            )
+        }
+    }
+}
+
