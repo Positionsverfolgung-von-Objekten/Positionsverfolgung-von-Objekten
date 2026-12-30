@@ -59,6 +59,7 @@ import de.tudarmstadt.physics.trackingplot.model.ExperimentSummary
 import de.tudarmstadt.physics.trackingplot.model.TrackingConfig
 import de.tudarmstadt.physics.trackingplot.ui.common.ChartModel
 import de.tudarmstadt.physics.trackingplot.ui.common.TrackingChart
+import de.tudarmstadt.physics.trackingplot.ui.common.ChartType //new
 import de.tudarmstadt.physics.trackingplot.ui.past_experiment.PastExperimentViewModel.DeleteState
 import de.tudarmstadt.physics.trackingplot.ui.past_experiment.PastExperimentViewModel.ExportState
 import de.tudarmstadt.physics.trackingplot.ui.past_experiment.PastExperimentViewModel.State
@@ -345,10 +346,53 @@ private fun ExperimentPlot(
             )
         }
     } else {
+        //Position over time: x(t), y(t) - new comment only
         TrackingChart(
             model = chart,
             modifier = modifier.padding(horizontal = 8.dp),
             trackerCount = config.trackers.size
+        )
+        //new: Velocity over time Vx(t), Vy(t)
+        TrackingChart(
+            model = chart,
+            modifier = modifier.padding(horizontal = 8.dp),
+            trackerCount = config.trackers.size,
+            chartData = chart.velocityData,
+            unitLabel = chart.unitLabel?.let{ "$it/s"},
+            chartType = ChartType.VELOCITY
+        )
+        //new: Velocity over x-coordinate Vx(x), Vy(x)
+        TrackingChart(
+            model = chart,
+            modifier = modifier.padding(horizontal = 8.dp),
+            trackerCount = config.trackers.size,
+            //chartData = chart.velocityXData,
+            unitLabel = chart.unitLabel?.let{ "$it/s"},
+            chartType = ChartType.VELOCITY_X
+        )
+        //new: Velocity over y-coordinate Vx(y), Vy(y)
+        TrackingChart(
+            model = chart,
+            modifier = modifier.padding(horizontal = 8.dp),
+            trackerCount = config.trackers.size,
+            //chartData = chart.velocityYData,
+            unitLabel = chart.unitLabel?.let{ "$it/s"},
+            chartType = ChartType.VELOCITY_Y
+        )
+        // new: Trajectory: y(x)
+        TrackingChart(
+            model = chart,
+            modifier = modifier.padding(horizontal = 8.dp),
+            trackerCount = config.trackers.size,
+            chartType = ChartType.TRAJECTORY
+        )
+        // new: Velocity components: Vx(Vy)
+        TrackingChart(
+            model = chart,
+            modifier = modifier.padding(horizontal = 8.dp),
+            trackerCount = config.trackers.size,
+            unitLabel = chart.unitLabel?.let { "$it/s" },
+            chartType = ChartType.VX_VY
         )
     }
 }
