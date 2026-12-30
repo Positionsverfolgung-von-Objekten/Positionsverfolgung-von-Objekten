@@ -136,6 +136,12 @@ class LiveExperimentViewModel(
         _isRecording.value = false
     }
 
+    suspend fun finishRecordingAndWait() { //new: to prevent data loss
+        stopRecording()
+        chart?.commitIfDirty()
+        writer.closeAndAwait()
+    }
+
     fun toggleRecording() {
         if (_isRecording.value) stopRecording() else startRecording()
     }

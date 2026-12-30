@@ -74,7 +74,10 @@ import de.tudarmstadt.physics.trackingplot.ui.common.CameraFrameBox
 import de.tudarmstadt.physics.trackingplot.ui.common.FrameMapper
 import de.tudarmstadt.physics.trackingplot.ui.common.TrackerColors
 import de.tudarmstadt.physics.trackingplot.ui.common.TrackingChart
+import de.tudarmstadt.physics.trackingplot.ui.common.ChartType //new
 import kotlin.math.roundToInt
+import androidx.compose.runtime.rememberCoroutineScope //new
+import kotlinx.coroutines.launch //new
 
 /** Which panel the landscape layout shows next to the chart. */
 private enum class PanelMode { PLOT_ONLY, CAMERA, OPTIONS }
@@ -93,6 +96,7 @@ fun LiveExperimentScreen(onLeave: () -> Unit, onShowResults: () -> Unit, viewMod
     val loadState by viewModel.loadState.collectAsStateWithLifecycle()
     val isRecording by viewModel.isRecording.collectAsStateWithLifecycle()
     var showLeaveDialog by rememberSaveable { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope() //new
 
     BackHandler {
         if (isRecording) showLeaveDialog = true else onLeave()
@@ -114,8 +118,12 @@ fun LiveExperimentScreen(onLeave: () -> Unit, onShowResults: () -> Unit, viewMod
             isRecording = isRecording,
             onRetryBind = { bindAttempt++ },
             onFinish = {
-                viewModel.stopRecording()
-                onShowResults()
+            //    viewModel.stopRecording()
+            //    onShowResults()
+                coroutineScope.launch { //new
+                    viewModel.finishRecordingAndWait()
+                    onShowResults()
+                }
             }
         )
     }
@@ -240,6 +248,67 @@ private fun PortraitContent(
                 axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
                 trackerCount = state.config.trackers.size
             )
+            //Velocity over time: Vx(t), Vy(t)
+            TrackingChart(
+                model = state.chart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 4.dp),
+                axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
+                trackerCount = state.config.trackers.size,
+                chartData = state.chart.velocityData,
+                unitLabel = state.chart.unitLabel?.let { "$it/s" },
+                chartType = ChartType.VELOCITY
+            )
+            //Velocity over x-coordinate: Vx(x), Vy(x)
+            TrackingChart(
+                model = state.chart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 4.dp),
+                axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
+                trackerCount = state.config.trackers.size,
+                //chartData = state.chart.velocityXData,
+                unitLabel = state.chart.unitLabel?.let { "$it/s" },
+                chartType = ChartType.VELOCITY_X
+            )
+            //Velocity over y-coordinate: Vx(y), Vy(y)
+            TrackingChart(
+                model = state.chart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 4.dp),
+                axisWindow = viewModel.axisWindow(state.chart.latestTimeMs),
+                trackerCount = state.config.trackers.size,
+                //chartData = state.chart.velocityYData,
+                unitLabel = state.chart.unitLabel?.let { "$it/s" },
+                chartType = ChartType.VELOCITY_Y
+            )
+            // Trajectory: y(x)
+            TrackingChart(
+                model = state.chart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 4.dp),
+                trackerCount = state.config.trackers.size,
+                chartType = ChartType.TRAJECTORY
+            )
+            // Velocity components: Vx(Vy)
+            TrackingChart(
+                model = state.chart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 4.dp),
+                trackerCount = state.config.trackers.size,
+                unitLabel = state.chart.unitLabel?.let { "$it/s" },
+                chartType = ChartType.VX_VY
+            )
+
             WriterErrorText(viewModel)
             StatusRow(viewModel = viewModel, isRecording = isRecording)
             Row(
